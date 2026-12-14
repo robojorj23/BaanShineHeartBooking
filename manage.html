@@ -1281,10 +1281,19 @@
                 byId('create-booking-dialog').close();
                 if (isHouseClosed) {
                     showNotice(`ปิดบ้านตามวันที่แล้ว (${booking.checkIn} — ${booking.checkOut})`, 'success');
-                } else if (result.adminNotificationStatus === 'failed') {
-                    showNotice(result.adminNotificationMessage || 'บันทึกการจองแล้ว แต่แจ้งเตือนผู้ดูแลทางอีเมลไม่สำเร็จ', 'error');
                 } else {
-                    showNotice(`บันทึกการจอง ${result.data.id} แล้ว และส่งอีเมลแจ้งผู้ดูแลแล้ว`, 'success');
+                    const createWarnings = [];
+                    if (result.calendarStatus === 'failed') {
+                        createWarnings.push(result.calendarMessage || 'สร้างอีเวนต์ Google Calendar ไม่สำเร็จ');
+                    }
+                    if (result.adminNotificationStatus === 'failed') {
+                        createWarnings.push(result.adminNotificationMessage || 'แจ้งเตือนผู้ดูแลทางอีเมลไม่สำเร็จ');
+                    }
+                    if (createWarnings.length) {
+                        showNotice(createWarnings.join(' '), 'error');
+                    } else {
+                        showNotice(`บันทึกการจอง ${result.data.id} แล้ว และส่งอีเมลแจ้งผู้ดูแลแล้ว`, 'success');
+                    }
                 }
                 await loadBookings();
             } catch (error) {
@@ -1323,9 +1332,14 @@
                 }
                 if (result.emailStatus === 'failed') {
                     byId('send-confirmation-button').classList.remove('hidden');
-                    byId('edit-error').textContent = result.emailMessage || 'บันทึกการยืนยันแล้ว แต่ส่งอีเมลไม่สำเร็จ';
+                    const failedMessages = [result.emailMessage || 'บันทึกการยืนยันแล้ว แต่ส่งอีเมลไม่สำเร็จ'];
+                    if (result.calendarStatus === 'failed') {
+                        failedMessages.push(result.calendarMessage || 'จัดการอีเวนต์ Google Calendar ไม่สำเร็จ');
+                    }
+                    const failureMessage = failedMessages.join(' ');
+                    byId('edit-error').textContent = failureMessage;
                     byId('edit-error').classList.remove('hidden');
-                    showNotice('ยืนยันการจองแล้ว แต่ส่งอีเมลไม่สำเร็จ สามารถกดส่งซ้ำได้', 'error');
+                    showNotice(failureMessage, 'error');
                     await loadBookings();
                     return;
                 }
@@ -1343,7 +1357,18 @@
                     if (result.customerEmailStatus === 'failed') {
                         failedMessages.push(result.customerEmailMessage || 'แจ้งลูกค้าทางอีเมลไม่สำเร็จ');
                     }
+                    if (result.calendarStatus === 'failed') {
+                        failedMessages.push(result.calendarMessage || 'จัดการอีเวนต์ Google Calendar ไม่สำเร็จ');
+                    }
                     const failureMessage = failedMessages.join(' ');
+                    byId('edit-error').textContent = failureMessage;
+                    byId('edit-error').classList.remove('hidden');
+                    showNotice(failureMessage, 'error');
+                    await loadBookings();
+                    return;
+                }
+                if (result.calendarStatus === 'failed') {
+                    const failureMessage = result.calendarMessage || 'จัดการอีเวนต์ Google Calendar ไม่สำเร็จ';
                     byId('edit-error').textContent = failureMessage;
                     byId('edit-error').classList.remove('hidden');
                     showNotice(failureMessage, 'error');

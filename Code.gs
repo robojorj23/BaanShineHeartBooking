@@ -716,6 +716,7 @@ function getAdminBookings_() {
 function updateAdminBooking_(booking) {
   const lock = LockService.getScriptLock();
   let updatedBooking;
+  let calendarSyncResult;
   let shouldSendConfirmation = false;
   let shouldSendCancellationNotification = false;
   let shouldSendCustomerCancellationEmail = false;
@@ -778,6 +779,14 @@ function updateAdminBooking_(booking) {
       }
     }
     if (targetRowIndex < 0) return { status: 'error', message: 'ไม่พบรายการจองนี้ อาจถูกลบไปแล้ว' };
+    const existingBookingDocument = firestoreGetDocument_('bookings', bookingId);
+    const existingBookingRecord = existingBookingDocument
+      ? firestoreRecordFromDocument_(existingBookingDocument)
+      : {};
+    const calendarMetadata = {
+      eventId: String(existingBookingRecord.calendarEventId || ''),
+      calendarId: String(existingBookingRecord.calendarId || '')
+    };
     const previousStatus = getRowStatus_(rows[targetRowIndex], sheetInfo.columns.statuses).toLowerCase();
     const isReopeningHouse = status === 'cancel' && isHouseClosedStatus_(previousStatus);
     if (isReopeningHouse && !name) name = 'ปิดบ้าน';
@@ -827,11 +836,17 @@ function updateAdminBooking_(booking) {
 
     sheetInfo.sheet.getRange(targetRowIndex + 1, 1, 1, updatedRow.length).setValues([updatedRow]);
     updatedBooking = bookingRecordFromRow_(updatedRow, sheetInfo);
+    calendarSyncResult = syncBookingCalendarEventSafely_(updatedBooking, calendarMetadata);
   } finally {
     lock.releaseLock();
   }
 
-  const result = { status: 'success', data: updatedBooking };
+  const result = {
+    status: 'success',
+    data: updatedBooking,
+    calendarStatus: calendarSyncResult.calendarStatus
+  };
+  if (calendarSyncResult.calendarMessage) result.calendarMessage = calendarSyncResult.calendarMessage;
   if (shouldSendConfirmation) {
     try {
       sendBookingConfirmationEmail_(updatedBooking);
@@ -866,6 +881,79 @@ function updateAdminBooking_(booking) {
     }
   }
   return result;
+}
+
+function syncBookingCalendarEventSafely_(booking, calendarMetadata) {
+  try {
+    return {
+      calendarStatus: syncBookingCalendarEvent_(booking, calendarMetadata)
+    };
+  } catch (error) {
+    console.error('ไม่สามารถซิงก์อีเวนต์ Google Calendar ของรายการ ' + booking.id + ':',
+      error && error.stack ? error.stack : error);
+    const detail = error && error.message ? String(error.message).slice(0, 300) : 'ไม่ทราบสาเหตุ';
+    return {
+      calendarStatus: 'failed',
+      calendarMessage: 'บันทึกข้อมูลการจองแล้ว แต่จัดการอีเวนต์ Google Calendar ไม่สำเร็จ: ' + detail
+    };
+  }
+}
+
+function syncBookingCalendarEvent_(booking, calendarMetadata) {
+  const metadata = calendarMetadata || {};
+  const eventId = String(metadata.eventId || '');
+  const calendarId = String(metadata.calendarId || '');
+  const isUnavailable = isCancelledStatus_(booking.status) || isHouseClosedStatus_(booking.status);
+
+  if (isUnavailable) {
+    if (!eventId) return 'skipped';
+
+    const calendar = calendarId
+      ? CalendarApp.getCalendarById(calendarId)
+      : CalendarApp.getDefaultCalendar();
+    if (!calendar) throw new Error('ไม่พบปฏิทินที่มีอีเวนต์ของรายการจองนี้');
+
+    const event = calendar.getEventById(eventId);
+    if (event) event.deleteEvent();
+    firestoreWriteDocument_('bookings', booking.id, {
+      calendarEventId: '',
+      calendarId: ''
+    });
+    return 'cancelled';
+  }
+
+  if (!isValidIsoDate_(booking.checkIn) || !isValidIsoDate_(booking.checkOut) ||
+      booking.checkOut <= booking.checkIn) {
+    throw new Error('ช่วงวันที่จองไม่ถูกต้องสำหรับอีเวนต์ปฏิทิน');
+  }
+  const calendar = calendarId
+    ? CalendarApp.getCalendarById(calendarId)
+    : CalendarApp.getDefaultCalendar();
+  if (!calendar) throw new Error('ไม่พบปฏิทินหลักของบัญชี Apps Script');
+
+  const title = 'หมายเลขการจอง ' + booking.id;
+  const startDate = calendarDateFromIso_(booking.checkIn);
+  const endDate = calendarDateFromIso_(booking.checkOut);
+  let event = eventId ? calendar.getEventById(eventId) : null;
+  if (event) {
+    event.setTitle(title);
+    event.setAllDayDates(startDate, endDate);
+  } else {
+    event = calendar.createAllDayEvent(title, startDate, endDate);
+  }
+  event.setTransparency(CalendarApp.EventTransparency.OPAQUE);
+  event.removeAllReminders();
+
+  firestoreWriteDocument_('bookings', booking.id, {
+    calendarEventId: event.getId(),
+    calendarId: calendar.getId()
+  });
+  return 'synced';
+}
+
+function calendarDateFromIso_(value) {
+  if (!isValidIsoDate_(value)) throw new Error('วันที่อีเวนต์ไม่ถูกต้อง: ' + value);
+  return Utilities.parseDate(value, Session.getScriptTimeZone(), 'yyyy-MM-dd');
 }
 
 function resendBookingConfirmationEmail_(bookingId) {
@@ -1049,6 +1137,12 @@ function authorizeBookingEmailSending() {
   return MailApp.getRemainingDailyQuota();
 }
 
+function authorizeGoogleCalendarAccess() {
+  const calendar = CalendarApp.getDefaultCalendar();
+  if (!calendar) throw new Error('ไม่พบปฏิทินหลักของบัญชี Apps Script');
+  return calendar.getId();
+}
+
 function bookingRecordFromRow_(row, sheetInfo) {
   return {
     id: String(row[sheetInfo.columns.id] || '').trim(),
@@ -1164,6 +1258,7 @@ function reserveBooking_(booking, bookBy, skipDuplicateRequest, allowBeyondBooki
   const lock = LockService.getScriptLock();
   let bookingResult;
   let notificationBooking;
+  let calendarSyncResult;
   lock.waitLock(30000);
   try {
     if (!booking || typeof booking !== 'object') {
@@ -1288,6 +1383,11 @@ function reserveBooking_(booking, bookBy, skipDuplicateRequest, allowBeyondBooki
         status: record.status
       }
     };
+    calendarSyncResult = syncBookingCalendarEventSafely_(record, {});
+    bookingResult.calendarStatus = calendarSyncResult.calendarStatus;
+    if (calendarSyncResult.calendarMessage) {
+      bookingResult.calendarMessage = calendarSyncResult.calendarMessage;
+    }
   } finally {
     lock.releaseLock();
   }

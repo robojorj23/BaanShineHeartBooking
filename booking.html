@@ -1233,8 +1233,15 @@
             renderCalendar();
             calculateTotalPrice();
 
+            const bookingWarnings = [];
+            if (bookingResult.calendarStatus === 'failed') {
+                bookingWarnings.push(bookingResult.calendarMessage || 'บันทึกการจองแล้ว แต่สร้างอีเวนต์ Google Calendar ไม่สำเร็จ');
+            }
             if (bookingResult.adminNotificationStatus === 'failed') {
-                showToast(bookingResult.adminNotificationMessage || 'บันทึกการจองแล้ว แต่แจ้งเตือนผู้ดูแลทางอีเมลไม่สำเร็จ', 'error');
+                bookingWarnings.push(bookingResult.adminNotificationMessage || 'แจ้งเตือนผู้ดูแลทางอีเมลไม่สำเร็จ');
+            }
+            if (bookingWarnings.length) {
+                showToast(bookingWarnings.join(' '), 'error');
             } else {
                 showToast('จองสำเร็จ และส่งอีเมลแจ้งผู้ดูแลแล้ว', 'success');
             }
