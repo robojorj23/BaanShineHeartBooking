@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>จัดการการจอง | บ้านชายหาด</title>
-    <link rel="stylesheet" href="./tailwind.css">
+    <link rel="stylesheet" href="./tailwind.css?v=20261230-1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -268,7 +268,13 @@
     </main>
 
     <dialog id="edit-dialog" class="w-[min(96vw,680px)] rounded-2xl p-0 shadow-2xl">
-        <form id="edit-form" class="space-y-5 p-5 sm:p-7">
+        <form id="edit-form" class="relative space-y-5 p-5 sm:p-7">
+            <div id="edit-working-overlay" class="absolute inset-0 z-20 hidden items-center justify-center rounded-2xl bg-white/90 backdrop-blur-sm" role="status" aria-live="polite">
+                <div class="flex items-center gap-3 rounded-xl bg-slate-900 px-5 py-4 text-sm font-bold text-white shadow-xl">
+                    <span class="h-5 w-5 animate-spin rounded-full border-2 border-teal-300 border-t-transparent"></span>
+                    <span id="edit-working-message">กำลังบันทึก...</span>
+                </div>
+            </div>
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-xs font-semibold tracking-wide text-teal-700">แก้ไขข้อมูลการจอง</p>
@@ -300,8 +306,9 @@
                 <label class="text-sm font-medium">จำนวนผู้เข้าพัก
                     <input id="edit-people" required maxlength="100" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
                 </label>
-                <label class="text-sm font-medium">ยอดชำระ (บาท)
+                <label class="text-sm font-medium">ค่าห้องพัก (บาท)
                     <input id="edit-price" type="number" min="0" step="1" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+                    <span class="mt-1 block text-xs font-normal text-slate-500">เกิน 14 คน คิดเพิ่มคนละ 400 บาท</span>
                 </label>
                 <label class="text-sm font-medium">สถานะ
                     <select id="edit-status" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
@@ -332,7 +339,13 @@
         </form>
     </dialog>
     <dialog id="create-booking-dialog" class="w-[min(96vw,680px)] rounded-2xl p-0 shadow-2xl">
-        <form id="create-booking-form" class="space-y-5 p-5 sm:p-7">
+        <form id="create-booking-form" class="relative space-y-5 p-5 sm:p-7">
+            <div id="create-working-overlay" class="absolute inset-0 z-20 hidden items-center justify-center rounded-2xl bg-white/90 backdrop-blur-sm" role="status" aria-live="polite">
+                <div class="flex items-center gap-3 rounded-xl bg-slate-900 px-5 py-4 text-sm font-bold text-white shadow-xl">
+                    <span class="h-5 w-5 animate-spin rounded-full border-2 border-teal-300 border-t-transparent"></span>
+                    <span id="create-working-message">กำลังบันทึก...</span>
+                </div>
+            </div>
             <div class="flex items-start justify-between gap-4">
                 <div>
                     <p class="text-xs font-semibold tracking-wide text-teal-700">สร้างรายการจอง</p>
@@ -385,6 +398,36 @@
             </div>
         </form>
     </dialog>
+    <dialog id="booking-result-dialog" class="w-[min(96vw,448px)] rounded-3xl border-0 bg-white p-0 shadow-2xl">
+        <div class="relative max-h-[90vh] space-y-5 overflow-y-auto p-6">
+            <button id="close-booking-result-top" type="button" class="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-400 hover:text-slate-600" aria-label="ปิดหน้าต่าง">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="space-y-2 text-center">
+                <div id="result-outcome-icon" class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl font-bold text-emerald-600" aria-hidden="true"><i id="result-outcome-symbol" class="fa-solid fa-circle-check"></i></div>
+                <h2 id="result-outcome-title" class="text-2xl font-bold text-emerald-700">บันทึกสำเร็จ</h2>
+                <p id="booking-result-message" class="text-sm font-semibold text-slate-700">บันทึกรายการลงในระบบแล้ว</p>
+                <p class="pt-1 text-xs text-slate-500">รหัสอ้างอิงการจอง: <strong id="result-booking-id" class="font-mono text-teal-700"></strong></p>
+            </div>
+            <div class="space-y-2.5 rounded-2xl border border-slate-200/80 bg-slate-50 p-4 text-xs">
+                <div class="flex justify-between gap-3"><span class="text-slate-500">ชื่อผู้จอง:</span><strong id="result-booking-name" class="text-right text-slate-800"></strong></div>
+                <div class="flex justify-between gap-3"><span class="text-slate-500">เบอร์โทรศัพท์:</span><strong id="result-booking-phone" class="text-right text-slate-800"></strong></div>
+                <div class="flex justify-between gap-3"><span class="text-slate-500">อีเมล:</span><strong id="result-booking-email" class="break-all text-right text-slate-800"></strong></div>
+                <div class="flex justify-between gap-3"><span class="text-slate-500">วันเช็คอิน / เวลา:</span><strong id="result-booking-checkin" class="text-right text-slate-800"></strong></div>
+                <div class="flex justify-between gap-3"><span class="text-slate-500">วันเช็คเอาท์ / เวลา:</span><strong id="result-booking-checkout" class="text-right text-slate-800"></strong></div>
+                <div class="flex justify-between gap-3"><span class="text-slate-500">จำนวนผู้เข้าพัก:</span><strong id="result-booking-guests" class="text-right text-slate-800"></strong></div>
+                <div class="flex justify-between gap-3"><span class="shrink-0 text-slate-500">คำขอเพิ่มเติม:</span><strong id="result-booking-comment" class="max-w-[70%] whitespace-pre-wrap break-words text-right font-medium text-slate-800"></strong></div>
+                <div id="result-booking-status-row" class="flex justify-between gap-3"><span class="text-slate-500">สถานะ:</span><strong id="result-booking-status" class="text-right text-slate-800"></strong></div>
+                <hr class="border-slate-200">
+                <div class="flex justify-between gap-3 pt-1 text-sm font-bold text-slate-900"><span>ยอดชำระวันเข้าพัก:</span><strong id="result-booking-total" class="text-right text-teal-700"></strong></div>
+            </div>
+            <div id="booking-result-help" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center text-[12px] font-medium text-emerald-700">
+                <i class="fa-solid fa-headset mr-1"></i><span id="booking-result-help-text">บันทึกสำเร็จ! หากมีข้อสงสัยหรือต้องการสอบถามเพิ่มเติม กรุณาติดต่อเจ้าของบ้านโดยตรงที่ </span><a id="booking-result-contact" href="tel:0805650481" class="font-semibold text-emerald-800 underline">พี่จอร์จ 080-565-0481</a>
+            </div>
+            <div id="booking-result-warning" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status"></div>
+            <button id="close-booking-result" type="button" class="w-full rounded-xl bg-teal-700 px-4 py-3 text-xs font-bold text-white shadow-md hover:bg-teal-800">ตกลง &amp; ปิดหน้าต่าง</button>
+        </div>
+    </dialog>
     <dialog id="user-dialog" class="w-[min(96vw,480px)] rounded-2xl p-0 shadow-2xl">
         <form id="edit-user-form" class="space-y-4 p-5 sm:p-6">
             <div>
@@ -422,10 +465,96 @@
         let calendarMonth = new Date().getMonth();
         let selectedCalendarDate = '';
         let activeManageLoads = 0;
+        let bookingsLoadPromise = null;
         const WEEKDAY_RATE = 6900;
         const WEEKEND_RATE = 8900;
+        const EXTRA_GUEST_LIMIT = 14;
+        const EXTRA_GUEST_RATE = 400;
 
         const byId = id => document.getElementById(id);
+
+        function setBookingFormBusy(formId, isBusy, message) {
+            const form = byId(formId);
+            const overlay = byId(formId === 'edit-form' ? 'edit-working-overlay' : 'create-working-overlay');
+            const messageElement = byId(formId === 'edit-form' ? 'edit-working-message' : 'create-working-message');
+            form.setAttribute('aria-busy', String(isBusy));
+            overlay.classList.toggle('hidden', !isBusy);
+            overlay.classList.toggle('flex', isBusy);
+            if (message) messageElement.textContent = message;
+
+            form.querySelectorAll('button, input, select, textarea').forEach(control => {
+                if (isBusy) {
+                    control.dataset.disabledBeforeOperation = String(control.disabled);
+                    control.disabled = true;
+                } else if (control.dataset.disabledBeforeOperation !== undefined) {
+                    control.disabled = control.dataset.disabledBeforeOperation === 'true';
+                    delete control.dataset.disabledBeforeOperation;
+                }
+            });
+        }
+
+        function showBookingResultSummary(booking, message, warning) {
+            const checkIn = String(booking.checkIn || '');
+            const checkOut = String(booking.checkOut || '');
+            const isCancelled = normalizeStatus(booking.status) === 'cancel';
+            const isNewBooking = /^จองสำเร็จ/.test(message || '');
+
+            byId('booking-result-message').textContent = message || 'บันทึกรายการลงในระบบแล้ว';
+            byId('result-booking-id').textContent = booking.id || '—';
+            byId('result-booking-name').textContent = booking.name || '—';
+            byId('result-booking-phone').textContent = booking.phone || '—';
+            byId('result-booking-email').textContent = booking.email || '—';
+            byId('result-booking-checkin').textContent = formatBookingSummaryDateTime(checkIn, '14:00');
+            byId('result-booking-checkout').textContent = formatBookingSummaryDateTime(checkOut, '11:00');
+            byId('result-booking-guests').textContent = booking.people || booking.guests || '—';
+            byId('result-booking-comment').textContent = booking.comment || booking.notes || 'ไม่มี';
+            byId('result-booking-status').textContent = statusLabel(booking.status);
+            byId('result-booking-status-row').classList.toggle('hidden', normalizeStatus(booking.status) === 'booking');
+            byId('result-booking-status').classList.remove('text-slate-800', 'text-emerald-700', 'text-red-700');
+            byId('result-booking-status').classList.add(isCancelled ? 'text-red-700' : 'text-emerald-700');
+            byId('result-booking-total').textContent =
+                `฿${(Number(booking.totalPrice) || 0).toLocaleString('th-TH')} บาท`;
+
+            const outcomeIcon = byId('result-outcome-icon');
+            outcomeIcon.classList.remove('bg-emerald-100', 'text-emerald-600', 'bg-red-100', 'text-red-600');
+            outcomeIcon.classList.add(isCancelled ? 'bg-red-100' : 'bg-emerald-100');
+            outcomeIcon.classList.add(isCancelled ? 'text-red-600' : 'text-emerald-600');
+            byId('result-outcome-symbol').className =
+                `fa-solid ${isCancelled ? 'fa-circle-xmark' : 'fa-circle-check'}`;
+
+            const outcomeTitle = byId('result-outcome-title');
+            outcomeTitle.textContent = isCancelled
+                ? 'ยกเลิกสำเร็จ'
+                : isNewBooking ? 'จองสำเร็จ' : 'บันทึกสำเร็จ';
+            outcomeTitle.classList.remove('text-emerald-700', 'text-red-700');
+            outcomeTitle.classList.add(isCancelled ? 'text-red-700' : 'text-emerald-700');
+
+            const help = byId('booking-result-help');
+            help.classList.remove(
+                'border-emerald-200', 'bg-emerald-50', 'text-emerald-700',
+                'border-red-200', 'bg-red-50', 'text-red-700'
+            );
+            help.classList.add(...(isCancelled
+                ? ['border-red-200', 'bg-red-50', 'text-red-700']
+                : ['border-emerald-200', 'bg-emerald-50', 'text-emerald-700']));
+            byId('booking-result-help-text').textContent = isCancelled
+                ? 'รายการจองถูกยกเลิกแล้ว หากมีข้อสงสัยกรุณาติดต่อเจ้าของบ้านโดยตรงที่ '
+                : isNewBooking
+                    ? 'จองสำเร็จ! หากมีข้อสงสัยหรือต้องการสอบถามเพิ่มเติม กรุณาติดต่อเจ้าของบ้านโดยตรงที่ '
+                    : 'บันทึกสำเร็จ! หากมีข้อสงสัยหรือต้องการสอบถามเพิ่มเติม กรุณาติดต่อเจ้าของบ้านโดยตรงที่ ';
+            byId('booking-result-contact').classList.remove('text-emerald-800', 'text-red-800');
+            byId('booking-result-contact').classList.add(isCancelled ? 'text-red-800' : 'text-emerald-800');
+
+            const closeButton = byId('close-booking-result');
+            closeButton.classList.remove('bg-teal-700', 'hover:bg-teal-800', 'bg-red-700', 'hover:bg-red-800');
+            closeButton.classList.add(isCancelled ? 'bg-red-700' : 'bg-teal-700');
+            closeButton.classList.add(isCancelled ? 'hover:bg-red-800' : 'hover:bg-teal-800');
+
+            const warningElement = byId('booking-result-warning');
+            warningElement.textContent = warning || '';
+            warningElement.classList.toggle('hidden', !warning);
+            byId('booking-result-dialog').showModal();
+        }
 
         function setManageLoading(isLoading) {
             activeManageLoads = Math.max(0, activeManageLoads + (isLoading ? 1 : -1));
@@ -624,21 +753,32 @@
         }
 
         async function loadBookings(showLoading = false) {
+            if (bookingsLoadPromise) {
+                await bookingsLoadPromise;
+                return;
+            }
             setTableLoading(false);
             if (showLoading) setManageLoading(true);
-            try {
-                const result = await sendAdminRequest('list');
-                if (!result || result.status !== 'success' || !Array.isArray(result.data)) {
-                    if (result && /สิทธิ์|เข้าสู่ระบบ|ตั้งค่า|เซสชัน|บัญชีถูกปิด/.test(result.message || '')) signOut(result.message);
-                    throw new Error(result && result.message ? result.message : 'โหลดรายการจองไม่สำเร็จ');
+            bookingsLoadPromise = (async () => {
+                try {
+                    const result = await sendAdminRequest('list');
+                    if (!result || result.status !== 'success' || !Array.isArray(result.data)) {
+                        if (result && /สิทธิ์|เข้าสู่ระบบ|ตั้งค่า|เซสชัน|บัญชีถูกปิด/.test(result.message || '')) signOut(result.message);
+                        throw new Error(result && result.message ? result.message : 'โหลดรายการจองไม่สำเร็จ');
+                    }
+                    bookings = result.data;
+                    renderBookings();
+                } catch (error) {
+                    showNotice(error.message, 'error');
+                    byId('loading-state').classList.add('hidden');
+                } finally {
+                    if (showLoading) setManageLoading(false);
                 }
-                bookings = result.data;
-                renderBookings();
-            } catch (error) {
-                showNotice(error.message, 'error');
-                byId('loading-state').classList.add('hidden');
+            })();
+            try {
+                await bookingsLoadPromise;
             } finally {
-                if (showLoading) setManageLoading(false);
+                bookingsLoadPromise = null;
             }
         }
 
@@ -1060,7 +1200,8 @@
 
         function normalizeStatus(status) {
             const value = String(status || '').trim().toLowerCase();
-            return ['cancelled', 'canceled'].includes(value) ? 'cancel' : value;
+            if (['cancelled', 'canceled', 'ยกเลิก', 'ยกเลิกแล้ว'].includes(value)) return 'cancel';
+            return value === 'รอยืนยัน' ? 'booking' : value;
         }
 
         function statusLabel(status) {
@@ -1107,6 +1248,15 @@
             return `${match[3]} ${monthNames[month - 1]} ${match[1]}`;
         }
 
+        function formatBookingSummaryDateTime(value, time) {
+            if (!value) return '—';
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+            if (!match || formatBookingDate(value) === value) return `${value} เวลา ${time}`;
+
+            const monthNames = ['ม.ค', 'ก.พ', 'มี.ค', 'เม.ย', 'พ.ค', 'มิ.ย', 'ก.ค', 'ส.ค', 'ก.ย', 'ต.ค', 'พ.ย', 'ธ.ค'];
+            return `${match[3]} ${monthNames[Number(match[2]) - 1]} ${match[1]} เวลา ${time}`;
+        }
+
         function openEditDialog(booking) {
             byId('edit-id').value = booking.id;
             byId('edit-title').textContent = `รหัส ${booking.id}`;
@@ -1119,7 +1269,10 @@
             byId('edit-people').value = booking.people || '';
             byId('edit-status').value = normalizeStatus(booking.status);
             byId('edit-status').dataset.originalStatus = normalizeStatus(booking.status);
-            byId('edit-price').value = Number(booking.totalPrice) || 0;
+            const existingExtraGuestFee = String(booking.comment || '').includes('ค่าบริการผู้เข้าพักเกิน 14 คน:')
+                ? calculateExtraGuestFee(booking.people)
+                : 0;
+            byId('edit-price').value = Math.max(0, (Number(booking.totalPrice) || 0) - existingExtraGuestFee);
             updateEditStatusFields();
             byId('edit-comment').value = booking.comment || '';
             byId('edit-admin-remark').value = booking.adminRemark || '';
@@ -1199,6 +1352,27 @@
                 parts[1].split('.').slice(-1)[0].length >= 2;
         }
 
+        function calculateExtraGuestFee(guestCount) {
+            const guests = Number(guestCount);
+            return Number.isInteger(guests) && guests > EXTRA_GUEST_LIMIT
+                ? (guests - EXTRA_GUEST_LIMIT) * EXTRA_GUEST_RATE
+                : 0;
+        }
+
+        function appendExtraGuestChargeNote(notes, guestCount) {
+            const notePrefix = 'ค่าบริการผู้เข้าพักเกิน 14 คน:';
+            const existingNotes = String(notes || '').split(/\r?\n/)
+                .filter(line => !line.trim().startsWith(notePrefix))
+                .join('\n')
+                .trim();
+            const extraGuestCount = Math.max(0, Number(guestCount) - EXTRA_GUEST_LIMIT);
+            const extraGuestFee = calculateExtraGuestFee(guestCount);
+            if (!extraGuestFee) return existingNotes;
+
+            const feeNote = `${notePrefix} ${extraGuestCount} คน x ${EXTRA_GUEST_RATE} บาท = ฿${extraGuestFee.toLocaleString('th-TH')}`;
+            return [existingNotes, feeNote].filter(Boolean).join('\n');
+        }
+
         function updateCreateBookingSummary() {
             const checkIn = byId('create-checkin').value;
             const checkOut = byId('create-checkout').value;
@@ -1208,6 +1382,7 @@
             const isValidStay = checkIn && checkOut && Number.isInteger(nights) && nights > 0;
             byId('create-nights').value = isValidStay ? `${nights} คืน` : '';
             byId('create-price').value = '';
+            byId('create-price').dataset.roomTotalPrice = '';
             const error = byId('create-booking-error');
             const submitButton = byId('save-create-booking');
             const isHouseClosed = normalizeStatus(byId('create-status').value) === 'close-ปิดบ้าน';
@@ -1219,17 +1394,20 @@
                 return;
             }
 
-            let total = 0;
+            let roomTotal = 0;
             if (!isHouseClosed) {
                 const day = new Date(start);
                 const lastDay = new Date(end);
                 while (day < lastDay) {
                     const weekday = day.getUTCDay();
-                    total += weekday === 0 || weekday === 5 || weekday === 6 ? WEEKEND_RATE : WEEKDAY_RATE;
+                    roomTotal += weekday === 0 || weekday === 5 || weekday === 6 ? WEEKEND_RATE : WEEKDAY_RATE;
                     day.setUTCDate(day.getUTCDate() + 1);
                 }
             }
+            const extraGuestFee = isHouseClosed ? 0 : calculateExtraGuestFee(byId('create-people').value);
+            const total = roomTotal + extraGuestFee;
             byId('create-price').value = total;
+            byId('create-price').dataset.roomTotalPrice = String(roomTotal);
 
             const hasConflict = bookings.some(booking =>
                 normalizeStatus(booking.status) !== 'cancel' &&
@@ -1253,8 +1431,7 @@
             if (!isHouseClosed) byId('create-email').setCustomValidity('');
 
             const button = byId('save-create-booking');
-            button.disabled = true;
-            button.textContent = 'กำลังบันทึก...';
+            setBookingFormBusy('create-booking-form', true, 'กำลังบันทึกรายการจอง...');
             byId('create-booking-error').classList.add('hidden');
             const booking = {
                 name: isHouseClosed ? '' : byId('create-name').value.trim(),
@@ -1263,9 +1440,11 @@
                 checkIn: byId('create-checkin').value,
                 checkOut: byId('create-checkout').value,
                 guests: isHouseClosed ? '' : Number(byId('create-people').value),
-                notes: byId('create-comment').value.trim(),
+                notes: isHouseClosed ? byId('create-comment').value.trim() :
+                    appendExtraGuestChargeNote(byId('create-comment').value, byId('create-people').value),
                 adminRemark: byId('create-admin-remark').value.trim(),
                 totalPrice: Number(byId('create-price').value),
+                roomTotalPrice: Number(byId('create-price').dataset.roomTotalPrice || 0),
                 status
             };
             try {
@@ -1278,39 +1457,34 @@
                 calendarYear = year;
                 calendarMonth = month - 1;
                 selectedCalendarDate = '';
-                byId('create-booking-dialog').close();
-                if (isHouseClosed) {
-                    showNotice(`ปิดบ้านตามวันที่แล้ว (${booking.checkIn} — ${booking.checkOut})`, 'success');
-                } else {
-                    const createWarnings = [];
-                    if (result.calendarStatus === 'failed') {
-                        createWarnings.push(result.calendarMessage || 'สร้างอีเวนต์ Google Calendar ไม่สำเร็จ');
-                    }
-                    if (result.adminNotificationStatus === 'failed') {
-                        createWarnings.push(result.adminNotificationMessage || 'แจ้งเตือนผู้ดูแลทางอีเมลไม่สำเร็จ');
-                    }
-                    if (createWarnings.length) {
-                        showNotice(createWarnings.join(' '), 'error');
-                    } else {
-                        showNotice(`บันทึกการจอง ${result.data.id} แล้ว และส่งอีเมลแจ้งผู้ดูแลแล้ว`, 'success');
-                    }
+                const createWarnings = [];
+                if (result.calendarStatus === 'failed') {
+                    createWarnings.push(result.calendarMessage || 'สร้างอีเวนต์ Google Calendar ไม่สำเร็จ');
+                }
+                if (result.adminNotificationStatus === 'failed') {
+                    createWarnings.push(result.adminNotificationMessage || 'แจ้งเตือนผู้ดูแลทางอีเมลไม่สำเร็จ');
                 }
                 await loadBookings();
+                byId('create-booking-dialog').close();
+                showBookingResultSummary({
+                    ...booking,
+                    ...result.data,
+                    people: booking.guests
+                }, isHouseClosed ? 'บันทึกการปิดบ้านแล้ว' : 'จองสำเร็จและบันทึกรายการแล้ว',
+                createWarnings.join(' '));
             } catch (error) {
                 byId('create-booking-error').textContent = error.message;
                 byId('create-booking-error').classList.remove('hidden');
                 if (/เซสชัน|บัญชีถูกปิด/.test(error.message)) signOut(error.message);
             } finally {
                 button.textContent = 'บันทึกการจอง';
-                button.disabled = false;
+                setBookingFormBusy('create-booking-form', false);
             }
         }
 
         async function saveBooking(event) {
             event.preventDefault();
-            const button = byId('save-edit');
-            button.disabled = true;
-            button.textContent = 'กำลังบันทึก...';
+            setBookingFormBusy('edit-form', true, 'กำลังบันทึกการแก้ไข...');
             byId('edit-error').classList.add('hidden');
             const booking = {
                 id: byId('edit-id').value,
@@ -1322,6 +1496,7 @@
                 people: byId('edit-people').value.trim(),
                 status: byId('edit-status').value,
                 totalPrice: byId('edit-price').value,
+                roomTotalPrice: byId('edit-price').value,
                 comment: byId('edit-comment').value,
                 adminRemark: byId('edit-admin-remark').value
             };
@@ -1383,15 +1558,15 @@
                         : result.adminNotificationStatus === 'sent'
                             ? 'ยกเลิกการจองและส่งอีเมลแจ้งผู้ดูแลแล้ว'
                         : 'บันทึกการแก้ไขแล้ว';
-                showNotice(successMessage, 'success');
                 await loadBookings();
+                byId('edit-dialog').close();
+                showBookingResultSummary(result.data, successMessage);
             } catch (error) {
                 byId('edit-error').textContent = error.message;
                 byId('edit-error').classList.remove('hidden');
                 if (/เซสชัน|บัญชีถูกปิด/.test(error.message)) signOut(error.message);
             } finally {
-                button.disabled = false;
-                button.textContent = 'บันทึกการแก้ไข';
+                setBookingFormBusy('edit-form', false);
             }
         }
 
@@ -1668,6 +1843,9 @@
         byId('users-tab').addEventListener('click', () => showPanel('users'));
         byId('password-tab').addEventListener('click', () => showPanel('password'));
         byId('edit-form').addEventListener('submit', saveBooking);
+        byId('edit-dialog').addEventListener('cancel', event => {
+            if (byId('edit-form').getAttribute('aria-busy') === 'true') event.preventDefault();
+        });
         byId('send-confirmation-button').addEventListener('click', resendConfirmationEmail);
         byId('resend-cancellation-notification').addEventListener('click', resendCancellationNotification);
         byId('resend-customer-cancellation-email').addEventListener('click', resendCustomerCancellationEmail);
@@ -1678,6 +1856,9 @@
         byId('cancel-edit').addEventListener('click', () => byId('edit-dialog').close());
         byId('new-booking-button').addEventListener('click', () => openCreateBookingDialog());
         byId('create-booking-form').addEventListener('submit', createBooking);
+        byId('create-booking-dialog').addEventListener('cancel', event => {
+            if (byId('create-booking-form').getAttribute('aria-busy') === 'true') event.preventDefault();
+        });
         byId('create-status').addEventListener('change', () => {
             updateCreateBookingMode();
             updateCreateBookingSummary();
@@ -1688,9 +1869,12 @@
             updateCreateBookingSummary();
         });
         byId('create-checkout').addEventListener('change', updateCreateBookingSummary);
+        byId('create-people').addEventListener('input', updateCreateBookingSummary);
         byId('create-email').addEventListener('input', () => byId('create-email').setCustomValidity(''));
         byId('close-create-booking').addEventListener('click', () => byId('create-booking-dialog').close());
         byId('cancel-create-booking').addEventListener('click', () => byId('create-booking-dialog').close());
+        byId('close-booking-result').addEventListener('click', () => byId('booking-result-dialog').close());
+        byId('close-booking-result-top').addEventListener('click', () => byId('booking-result-dialog').close());
         byId('create-user-form').addEventListener('submit', createUser);
         byId('edit-user-form').addEventListener('submit', saveUser);
         byId('cancel-user-edit').addEventListener('click', () => byId('user-dialog').close());

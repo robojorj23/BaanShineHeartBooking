@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>บ้านชายหาด - ที่พักติดทะเล แหลมเจริญ หาดแสงจันทร์ ระยอง</title>
-    <link rel="icon" type="image/jpeg" href="image/logo.jpg">
-    <link rel="stylesheet" href="./tailwind.css">
+    <link rel="icon" type="image/jpeg" href="image/logo.jpg?v=20261230-1">
+    <link rel="stylesheet" href="./tailwind.css?v=20261230-1">
     <!-- Google Fonts: Prompt & Playfair Display -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +21,7 @@
         }
         .hero-bg {
             background: linear-gradient(to bottom, rgba(11, 25, 44, 0.45), rgba(11, 25, 44, 0.75)), 
-                        url('image/background.jpg') center/cover no-repeat;
+                        url('image/background.jpg?v=20261230-1') center/cover no-repeat;
         }
         .glass-card {
             background: rgba(255, 255, 255, 0.92);
@@ -70,7 +70,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-20">
                 <a href="#" class="flex items-center gap-3 group">
-                    <img src="image/logo.jpg" alt="โลโก้บ้านชายหาด" class="w-11 h-11 rounded-full object-cover shadow-md group-hover:scale-105 transition-transform">
+                    <img src="image/logo.jpg?v=20261230-1" alt="โลโก้บ้านชายหาด" class="w-11 h-11 rounded-full object-cover shadow-md group-hover:scale-105 transition-transform">
                     <div>
                         <span class="font-serif font-bold text-2xl tracking-tight text-slate-900 block leading-none">บ้านชายหาด</span>
                         <span class="text-xs font-medium text-ocean-700 tracking-widest uppercase">แหลมเจริญ หาดแสงจันทร์ ระยอง</span>
@@ -78,6 +78,7 @@
                 </a>
 
                 <div class="hidden md:flex items-center gap-8 font-medium text-slate-600 text-sm">
+                    <a href="https://www.baanshineheart.com/" class="hover:text-ocean-700 transition-colors">Home</a>
                     <a href="#gallery" class="hover:text-ocean-700 transition-colors">รูปภาพ</a>
                     <a href="#booking-section" class="hover:text-ocean-700 transition-colors">เช็คปฏิทิน & จอง</a>
                     <a href="https://www.facebook.com/BaanShineHeartRayong" target="_blank" rel="noopener noreferrer" class="hover:text-blue-600 transition-colors flex items-center gap-1.5 text-blue-600 font-semibold">
@@ -243,7 +244,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนผู้เข้าพัก</label>
-                                <input id="cust-guests" type="number" min="1" step="1" required placeholder="พักเกิน 14 คิดเสริม 400 ต่อท่าน" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-ocean-500 focus:outline-none">
+                                <input id="cust-guests" type="number" min="1" step="1" required oninput="calculateTotalPrice()" placeholder="พักเกิน 14 คิดเสริม 400 ต่อท่าน" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-ocean-500 focus:outline-none">
                             </div>
                         </div>
 
@@ -254,7 +255,7 @@
 
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">คำขอเพิ่มเติม (ถ้ามี)</label>
-                            <textarea id="cust-notes" rows="2" placeholder="เช่น ขอเตียงเด็กอ่อน, จัดเตรียมเตาปิ้งย่างล่วงหน้า" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-ocean-500 focus:outline-none resize-none"></textarea>
+                            <textarea id="cust-notes" rows="2" placeholder="เช่น ขอcheck in ช่วงดึกๆ, จัดเตรียมเตาปิ้งย่างล่วงหน้า" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-ocean-500 focus:outline-none resize-none"></textarea>
                         </div>
 
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
@@ -269,6 +270,10 @@
                             <div class="flex justify-between text-xs text-slate-600">
                                 <span>ค่าห้องพักรวม:</span>
                                 <span id="summary-room-price" class="font-semibold text-slate-900">฿0</span>
+                            </div>
+                            <div id="summary-extra-guest-row" class="hidden flex justify-between text-xs text-slate-600">
+                                <span>ค่าผู้เข้าพักเกิน 14 คน:</span>
+                                <span id="summary-extra-guest-fee" class="font-semibold text-slate-900"></span>
                             </div>
                             <hr class="border-slate-200">
                             <div class="flex justify-between items-center text-sm font-bold text-slate-900 pt-1">
@@ -293,55 +298,55 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/1.jpg" alt="ห้องนั่งเล่นพร้อมโซฟา" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/1.jpg?v=20261230-1" alt="ห้องนั่งเล่นพร้อมโซฟา" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             ห้องนั่งเล่น
                         </div>
                     </div>
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/2.jpg" alt="มุมโทรทัศน์ภายในบ้านพัก" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/2.jpg?v=20261230-1" alt="มุมโทรทัศน์ภายในบ้านพัก" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             มุมพักผ่อนและโทรทัศน์
                         </div>
                     </div>
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/3.jpg" alt="โต๊ะรับประทานอาหาร" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/3.jpg?v=20261230-1" alt="โต๊ะรับประทานอาหาร" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             พื้นที่รับประทานอาหาร
                         </div>
                     </div>
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/4.jpg" alt="มุมนั่งพักริมระเบียง" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/4.jpg?v=20261230-1" alt="มุมนั่งพักริมระเบียง" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             พักผ่อนชมวิวทะเล
                         </div>
                     </div>
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/5.jpg" alt="ห้องนอนพร้อมเตียงคู่และวิวทะเล" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/5.jpg?v=20261230-1" alt="ห้องนอนพร้อมเตียงคู่และวิวทะเล" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             ห้องนอนวิวทะเล
                         </div>
                     </div>
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/6.jpg" alt="ระเบียงบ้านพักมองเห็นทะเล" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/6.jpg?v=20261230-1" alt="ระเบียงบ้านพักมองเห็นทะเล" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             ระเบียงชมทะเล
                         </div>
                     </div>
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/7.jpg" alt="วิวทะเลจากพื้นที่พักผ่อน" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/7.jpg?v=20261230-1" alt="วิวทะเลจากพื้นที่พักผ่อน" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             วิวทะเลจากบ้านพัก
                         </div>
                     </div>
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/8.jpg" alt="ชายหาดและทะเลบริเวณที่พัก" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/8.jpg?v=20261230-1" alt="ชายหาดและทะเลบริเวณที่พัก" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             ชายหาดและทะเล
                         </div>
                     </div>
                     <div class="rounded-2xl overflow-hidden shadow-md group relative">
-                        <img src="image/9.jpg" alt="พื้นที่นั่งเล่นด้านนอกพร้อมเตาปิ้งย่าง" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="image/9.jpg?v=20261230-1" alt="พื้นที่นั่งเล่นด้านนอกพร้อมเตาปิ้งย่าง" class="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-500">
                         <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white font-medium text-sm">
                             พื้นที่พักผ่อนด้านนอก
                         </div>
@@ -354,7 +359,7 @@
     <footer class="bg-slate-900 text-slate-400 py-12 border-t border-slate-800 text-xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
             <div class="flex items-center justify-center gap-2 text-white font-serif font-bold text-lg">
-                <img src="image/logo.jpg" alt="" class="h-10 w-10 rounded-full object-cover"> บ้านชายหาด ที่พักติดทะเล แหลมเจริญ หาดแสงจันทร์ ระยอง
+                <img src="image/logo.jpg?v=20261230-1" alt="" class="h-10 w-10 rounded-full object-cover"> บ้านชายหาด ที่พักติดทะเล แหลมเจริญ หาดแสงจันทร์ ระยอง
             </div>
             <p class="max-w-md mx-auto text-slate-400">
                 แหลมเจริญ หาดแสงจันทร์ อ.เมือง จ.ระยอง
@@ -390,6 +395,8 @@
                 <div class="flex justify-between"><span class="text-slate-500">วันเช็คเอาท์:</span><span id="conf-checkout" class="font-bold text-slate-800"></span></div>
                 <div class="flex justify-between"><span class="text-slate-500">จำนวนคืน:</span><span id="conf-nights" class="font-bold text-slate-800"></span></div>
                 <div class="flex justify-between"><span class="text-slate-500">จำนวนผู้เข้าพัก:</span><span id="conf-guests" class="font-bold text-slate-800"></span></div>
+                <div id="conf-extra-guest-row" class="hidden flex justify-between"><span class="text-slate-500">ค่าผู้เข้าพักเกิน 14 คน:</span><span id="conf-extra-guest-fee" class="font-bold text-slate-800"></span></div>
+                <div class="flex justify-between"><span class="text-slate-500">คำขอเพิ่มเติม:</span><span id="conf-notes" class="max-w-[65%] whitespace-pre-wrap break-words text-right font-bold text-slate-800"></span></div>
                 <hr class="border-slate-200">
                 <div class="flex justify-between text-sm font-bold text-slate-900"><span>ยอดชำระทั้งหมด:</span><span id="conf-total" class="text-ocean-700 font-extrabold text-base"></span></div>
             </div>
@@ -411,11 +418,11 @@
                 <i class="fa-solid fa-xmark"></i>
             </button>
             <div class="text-center space-y-2">
-                <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-3xl">
-                    <i class="fa-solid fa-circle-check"></i>
+                <div id="rec-status-icon" class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-3xl">
+                    <i id="rec-status-symbol" class="fa-solid fa-circle-check"></i>
                 </div>
-                <h3 class="text-2xl font-bold text-emerald-600">จองสำเร็จ</h3>
-                <p class="text-sm font-semibold text-slate-700">รายละเอียดการจองจะถูกส่งไปยังอีเมลของท่าน</p>
+                <h3 id="rec-status-title" class="text-2xl font-bold text-emerald-600">จองสำเร็จ</h3>
+                <p id="rec-status-detail" class="text-sm font-semibold text-slate-700">รายละเอียดการจองจะถูกส่งไปยังอีเมลของท่าน</p>
                 <p class="text-xs text-slate-500 pt-1">รหัสอ้างอิงการจอง: <strong id="rec-ref" class="text-ocean-700 font-mono">B-001</strong></p>
             </div>
 
@@ -423,16 +430,17 @@
                 <div class="flex justify-between"><span class="text-slate-500">ชื่อผู้จอง:</span><span id="rec-name" class="font-bold text-slate-800"></span></div>
                 <div class="flex justify-between"><span class="text-slate-500">เบอร์โทรศัพท์:</span><span id="rec-phone" class="font-bold text-slate-800"></span></div>
                 <div class="flex justify-between"><span class="text-slate-500">อีเมล:</span><span id="rec-email" class="font-bold text-slate-800"></span></div>
-                <div class="flex justify-between"><span class="text-slate-500">วันเช็คอิน:</span><span id="rec-checkin" class="font-bold text-slate-800"></span></div>
-                <div class="flex justify-between"><span class="text-slate-500">วันเช็คเอาท์:</span><span id="rec-checkout" class="font-bold text-slate-800"></span></div>
+                <div class="flex justify-between"><span class="text-slate-500">วันเช็คอิน / เวลา:</span><span id="rec-checkin" class="font-bold text-slate-800"></span></div>
+                <div class="flex justify-between"><span class="text-slate-500">วันเช็คเอาท์ / เวลา:</span><span id="rec-checkout" class="font-bold text-slate-800"></span></div>
                 <div class="flex justify-between"><span class="text-slate-500">จำนวนผู้เข้าพัก:</span><span id="rec-guests" class="font-bold text-slate-800"></span></div>
+                <div class="flex justify-between"><span class="shrink-0 text-slate-500">คำขอเพิ่มเติม:</span><span id="rec-notes" class="max-w-[65%] whitespace-pre-wrap break-words text-right font-medium text-slate-800"></span></div>
                 <hr class="border-slate-200">
                 <div class="flex justify-between text-sm font-bold text-slate-900"><span>ยอดชำระวันเข้าพัก:</span><span id="rec-total" class="text-ocean-700 font-extrabold"></span></div>
             </div>
 
             <div class="text-center space-y-3">
-                <p class="text-[12px] text-emerald-700 bg-emerald-50 p-3 rounded-xl border border-emerald-200 font-medium">
-                    <i class="fa-solid fa-headset mr-1"></i> จองสำเร็จ! หากมีข้อสงสัยหรือต้องการสอบถามเพิ่มเติม กรุณาติดต่อเจ้าของบ้านโดยตรงที่ <a href="tel:0805650481" class="underline font-semibold text-emerald-800">พี่จอร์จ 080-565-0481</a>
+                <p id="rec-help-message" class="text-[12px] text-emerald-700 bg-emerald-50 p-3 rounded-xl border border-emerald-200 font-medium">
+                    <i class="fa-solid fa-headset mr-1"></i> <span id="rec-help-text">จองสำเร็จ! หากมีข้อสงสัยหรือต้องการสอบถามเพิ่มเติม กรุณาติดต่อเจ้าของบ้านโดยตรงที่ </span><a id="rec-help-contact" href="tel:0805650481" class="underline font-semibold text-emerald-800">พี่จอร์จ 080-565-0481</a>
                 </p>
                 <button onclick="closeReceiptModal()" class="w-full py-3 bg-ocean-700 hover:bg-ocean-800 text-white font-bold rounded-xl text-xs shadow-md transition-all">
                     ตกลง & ปิดหน้าต่าง
@@ -454,9 +462,14 @@
         let selectedCheckOutDate = null;
         let pendingBookingData = null;
         let activeBookingLoads = 0;
+        let bookingsRefreshPromise = null;
+        let lastBookingsRefreshAt = 0;
 
         const WEEKDAY_RATE = 6900;
         const WEEKEND_RATE = 8900;
+        const EXTRA_GUEST_LIMIT = 14;
+        const EXTRA_GUEST_RATE = 400;
+        const BOOKINGS_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
         const LOCAL_STORAGE_KEY = 'baanshaihad_bookings_cache';
 
         function initInitialData() {
@@ -588,40 +601,53 @@
         }
 
         async function refreshBookings() {
-            await loadBookingsFromSheets(true);
+            await loadBookingsFromSheets(true, true);
         }
 
-        async function loadBookingsFromSheets(showLoading = false) {
+        async function loadBookingsFromSheets(showLoading = false, force = false) {
             if (!GOOGLE_SHEET_WEBAPP_URL || GOOGLE_SHEET_WEBAPP_URL.includes("YOUR_GOOGLE_APPS_SCRIPT")) {
                 showToast('ยังไม่ได้ตั้งค่า Google Sheets สำหรับตรวจสอบวันว่าง', 'error');
                 return;
             }
+            if (bookingsRefreshPromise) {
+                await bookingsRefreshPromise;
+                return;
+            }
+            if (!force && Date.now() - lastBookingsRefreshAt < BOOKINGS_REFRESH_INTERVAL_MS) return;
 
+            lastBookingsRefreshAt = Date.now();
             if (showLoading) setBookingLoading(true);
-            try {
-                const result = await fetchBookingsFromSheets();
-                if (!result || result.status !== 'success' || !Array.isArray(result.data)) {
-                    throw new Error(result && result.message ? result.message : 'Invalid Google Sheets response');
-                }
+            bookingsRefreshPromise = (async () => {
+                try {
+                    const result = await fetchBookingsFromSheets();
+                    if (!result || result.status !== 'success' || !Array.isArray(result.data)) {
+                        throw new Error(result && result.message ? result.message : 'Invalid Google Sheets response');
+                    }
 
-                if (result.bookingWindow && /^\d{4}-\d{2}-\d{2}$/.test(result.bookingWindow.maxCheckIn || '')) {
-                    maxCheckInDate = result.bookingWindow.maxCheckIn;
+                    if (result.bookingWindow && /^\d{4}-\d{2}-\d{2}$/.test(result.bookingWindow.maxCheckIn || '')) {
+                        maxCheckInDate = result.bookingWindow.maxCheckIn;
+                    }
+                    if (result.bookingWindow && /^\d{4}-\d{2}-\d{2}$/.test(result.bookingWindow.startDate || '')) {
+                        minCheckInDate = result.bookingWindow.startDate;
+                    }
+                    bookings = filterBookingsToWindow(normalizeBookingsPayload(result.data));
+                    saveBookings();
+                    const checkInInput = document.getElementById('input-checkin');
+                    checkInInput.min = getBookingWindowStartDate();
+                    checkInInput.max = maxCheckInDate;
+                    clampCalendarMonth();
+                    renderCalendar();
+                } catch (err) {
+                    console.error('ไม่สามารถดึงข้อมูลล่าสุดจาก Google Sheets ได้:', err);
+                    showToast('โหลดข้อมูลวันว่างไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'error');
+                } finally {
+                    if (showLoading) setBookingLoading(false);
                 }
-                if (result.bookingWindow && /^\d{4}-\d{2}-\d{2}$/.test(result.bookingWindow.startDate || '')) {
-                    minCheckInDate = result.bookingWindow.startDate;
-                }
-                bookings = filterBookingsToWindow(normalizeBookingsPayload(result.data));
-                saveBookings();
-                const checkInInput = document.getElementById('input-checkin');
-                checkInInput.min = getBookingWindowStartDate();
-                checkInInput.max = maxCheckInDate;
-                clampCalendarMonth();
-                renderCalendar();
-            } catch (err) {
-                console.error('ไม่สามารถดึงข้อมูลล่าสุดจาก Google Sheets ได้:', err);
-                showToast('โหลดข้อมูลวันว่างไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'error');
+            })();
+            try {
+                await bookingsRefreshPromise;
             } finally {
-                if (showLoading) setBookingLoading(false);
+                bookingsRefreshPromise = null;
             }
         }
 
@@ -725,7 +751,7 @@
 
             window.setInterval(() => {
                 if (!document.hidden) loadBookingsFromSheets();
-            }, 60000);
+            }, BOOKINGS_REFRESH_INTERVAL_MS);
         });
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) loadBookingsFromSheets();
@@ -766,6 +792,79 @@
             const m = String(dateObj.getMonth() + 1).padStart(2, '0');
             const d = String(dateObj.getDate()).padStart(2, '0');
             return `${y}-${m}-${d}`;
+        }
+
+        function calculateExtraGuestFee(guestCount) {
+            const guests = Number(guestCount);
+            return Number.isInteger(guests) && guests > EXTRA_GUEST_LIMIT
+                ? (guests - EXTRA_GUEST_LIMIT) * EXTRA_GUEST_RATE
+                : 0;
+        }
+
+        function appendExtraGuestChargeNote(notes, guestCount) {
+            const notePrefix = 'ค่าบริการผู้เข้าพักเกิน 14 คน:';
+            const existingNotes = String(notes || '').split(/\r?\n/)
+                .filter(line => !line.trim().startsWith(notePrefix))
+                .join('\n')
+                .trim();
+            const extraGuestCount = Math.max(0, Number(guestCount) - EXTRA_GUEST_LIMIT);
+            const extraGuestFee = calculateExtraGuestFee(guestCount);
+            if (!extraGuestFee) return existingNotes;
+
+            const feeNote = `${notePrefix} ${extraGuestCount} คน x ${EXTRA_GUEST_RATE} บาท = ฿${extraGuestFee.toLocaleString('th-TH')}`;
+            return [existingNotes, feeNote].filter(Boolean).join('\n');
+        }
+
+        function formatReceiptDateTime(value, time) {
+            const dateValue = String(value || '');
+            if (!dateValue) return '—';
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
+            if (!match) return `${dateValue} เวลา ${time}`;
+
+            const year = Number(match[1]);
+            const month = Number(match[2]);
+            const day = Number(match[3]);
+            const date = new Date(Date.UTC(year, month - 1, day));
+            if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 ||
+                date.getUTCDate() !== day) {
+                return `${value} เวลา ${time}`;
+            }
+
+            const monthNames = ['ม.ค', 'ก.พ', 'มี.ค', 'เม.ย', 'พ.ค', 'มิ.ย',
+                'ก.ค', 'ส.ค', 'ก.ย', 'ต.ค', 'พ.ย', 'ธ.ค'];
+            return `${match[3]} ${monthNames[month - 1]} ${match[1]} เวลา ${time}`;
+        }
+
+        function setReceiptStatus(status) {
+            const isCancelled = isCancelledBookingStatus(status);
+            const colors = isCancelled
+                ? { background: 'bg-red-100', foreground: 'text-red-600', message: ['text-red-700', 'bg-red-50', 'border-red-200'], contact: 'text-red-800' }
+                : { background: 'bg-emerald-100', foreground: 'text-emerald-600', message: ['text-emerald-700', 'bg-emerald-50', 'border-emerald-200'], contact: 'text-emerald-800' };
+            const icon = document.getElementById('rec-status-icon');
+            const title = document.getElementById('rec-status-title');
+            const detail = document.getElementById('rec-status-detail');
+            const message = document.getElementById('rec-help-message');
+            const contact = document.getElementById('rec-help-contact');
+
+            icon.classList.remove('bg-red-100', 'bg-emerald-100', 'text-red-600', 'text-emerald-600');
+            icon.classList.add(colors.background, colors.foreground);
+            document.getElementById('rec-status-symbol').className = `fa-solid ${isCancelled ? 'fa-circle-xmark' : 'fa-circle-check'}`;
+            title.classList.remove('text-red-600', 'text-emerald-600');
+            title.classList.add(colors.foreground);
+            title.textContent = isCancelled ? 'ยกเลิกการจอง' : 'จองสำเร็จ';
+            detail.textContent = isCancelled
+                ? 'รายการจองนี้ถูกยกเลิกแล้ว'
+                : 'รายละเอียดการจองจะถูกส่งไปยังอีเมลของท่าน';
+            message.classList.remove(
+                'text-red-700', 'bg-red-50', 'border-red-200',
+                'text-emerald-700', 'bg-emerald-50', 'border-emerald-200'
+            );
+            message.classList.add(...colors.message);
+            contact.classList.remove('text-red-800', 'text-emerald-800');
+            contact.classList.add(colors.contact);
+            document.getElementById('rec-help-text').textContent = isCancelled
+                ? 'รายการจองถูกยกเลิกแล้ว หากมีข้อสงสัยกรุณาติดต่อเจ้าของบ้านโดยตรงที่ '
+                : 'จองสำเร็จ! หากมีข้อสงสัยหรือต้องการสอบถามเพิ่มเติม กรุณาติดต่อเจ้าของบ้านโดยตรงที่ ';
         }
 
         function parseDateStr(str) {
@@ -1029,12 +1128,15 @@
             const elemCheckOut = document.getElementById('summary-checkout');
             const elemRoomPrice = document.getElementById('summary-room-price');
             const elemTotal = document.getElementById('summary-total-price');
+            const extraGuestRow = document.getElementById('summary-extra-guest-row');
+            const extraGuestFeeElement = document.getElementById('summary-extra-guest-fee');
 
             if (!selectedCheckInDate || !selectedCheckOutDate) {
                 elemNights.textContent = '0 คืน';
                 elemCheckOut.textContent = '-';
                 elemRoomPrice.textContent = '฿0';
                 elemTotal.textContent = '฿0';
+                extraGuestRow.classList.add('hidden');
                 btnSubmit.disabled = true;
                 btnSubmit.className = 'w-full py-3.5 px-4 rounded-xl bg-slate-200 text-slate-400 font-bold text-sm cursor-not-allowed';
                 btnSubmit.textContent = 'กรุณาเลือกวันเข้าพักในปฏิทิน';
@@ -1057,11 +1159,14 @@
                 curr.setDate(curr.getDate() + 1);
             }
 
-            const grandTotal = roomTotal;
+            const extraGuestFee = calculateExtraGuestFee(document.getElementById('cust-guests').value);
+            const grandTotal = roomTotal + extraGuestFee;
 
             elemNights.textContent = `${nights} คืน`;
             elemCheckOut.textContent = selectedCheckOutDate;
             elemRoomPrice.textContent = `฿${roomTotal.toLocaleString()}`;
+            extraGuestFeeElement.textContent = `฿${extraGuestFee.toLocaleString()}`;
+            extraGuestRow.classList.toggle('hidden', extraGuestFee === 0);
             elemTotal.textContent = `฿${grandTotal.toLocaleString()}`;
 
             btnSubmit.disabled = false;
@@ -1101,7 +1206,11 @@
                 return;
             }
             const guests = document.getElementById('cust-guests').value;
-            const notes = document.getElementById('cust-notes').value.trim();
+            const extraGuestFee = calculateExtraGuestFee(guests);
+            const notes = appendExtraGuestChargeNote(
+                document.getElementById('cust-notes').value.trim(),
+                guests
+            );
 
             const nights = getNightsCount(selectedCheckInDate, selectedCheckOutDate);
 
@@ -1113,7 +1222,7 @@
                 roomTotal += (dayOfWeek === 0 || dayOfWeek === 5 || dayOfWeek === 6) ? WEEKEND_RATE : WEEKDAY_RATE;
                 curr.setDate(curr.getDate() + 1);
             }
-            const grandTotal = roomTotal;
+            const grandTotal = roomTotal + extraGuestFee;
 
             pendingBookingData = {
                 name,
@@ -1124,6 +1233,7 @@
                 nights,
                 guests,
                 notes,
+                roomTotalPrice: roomTotal,
                 totalPrice: grandTotal,
                 status: 'booking',
                 createdAt: new Date().toISOString()
@@ -1136,6 +1246,9 @@
             document.getElementById('conf-checkout').textContent = selectedCheckOutDate;
             document.getElementById('conf-nights').textContent = `${nights} คืน`;
             document.getElementById('conf-guests').textContent = guests;
+            document.getElementById('conf-extra-guest-fee').textContent = `฿${extraGuestFee.toLocaleString()} บาท`;
+            document.getElementById('conf-extra-guest-row').classList.toggle('hidden', extraGuestFee === 0);
+            document.getElementById('conf-notes').textContent = notes || 'ไม่มี';
             document.getElementById('conf-total').textContent = `฿${grandTotal.toLocaleString()} บาท`;
 
             document.getElementById('confirm-modal').classList.remove('hidden');
@@ -1183,7 +1296,7 @@
                     syncInputsWithSelection();
                     calculateTotalPrice();
                     closeConfirmModal();
-                    await loadBookingsFromSheets();
+                    await loadBookingsFromSheets(false, true);
                     showToast('ขออภัย ช่วงวันที่เลือกมีผู้จองแล้ว กรุณาเลือกวันใหม่', 'error');
                     btnConfirm.disabled = false;
                     btnConfirm.innerHTML = originalBtnHtml;
@@ -1219,10 +1332,12 @@
             document.getElementById('rec-name').textContent = pendingBookingData.name;
             document.getElementById('rec-phone').textContent = pendingBookingData.phone;
             document.getElementById('rec-email').textContent = pendingBookingData.email;
-            document.getElementById('rec-checkin').textContent = pendingBookingData.checkIn;
-            document.getElementById('rec-checkout').textContent = pendingBookingData.checkOut;
+            document.getElementById('rec-checkin').textContent = formatReceiptDateTime(pendingBookingData.checkIn, '14:00');
+            document.getElementById('rec-checkout').textContent = formatReceiptDateTime(pendingBookingData.checkOut, '11:00');
             document.getElementById('rec-guests').textContent = pendingBookingData.guests;
+            document.getElementById('rec-notes').textContent = pendingBookingData.notes || 'ไม่มี';
             document.getElementById('rec-total').textContent = `฿${pendingBookingData.totalPrice.toLocaleString()} บาท`;
+            setReceiptStatus(bookingResult.data.status);
 
             document.getElementById('receipt-modal').classList.remove('hidden');
 

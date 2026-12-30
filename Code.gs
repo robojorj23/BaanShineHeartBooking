@@ -2,6 +2,9 @@ const ADMIN_PASSWORD_HASH_ITERATIONS = 4000;
 const ADMIN_SESSION_DURATION_SECONDS = 30 * 24 * 60 * 60;
 const FIRESTORE_PROJECT_ID = 'hotelbooking-29ac6';
 const FIRESTORE_DATABASE_ID = '(default)';
+const BOOKING_AVAILABILITY_CACHE_TTL_SECONDS_ = 900;
+const EXTRA_GUEST_LIMIT_ = 14;
+const EXTRA_GUEST_RATE_ = 400;
 const FIRESTORE_BOOKING_HEADERS = [
   'id', 'name', 'phone', 'checkin', 'checkout', 'nights', 'people', 'comment',
   'status', 'totalprice', 'createdat', 'email', 'bookby', 'adminRemark'
@@ -15,7 +18,7 @@ function doGet(e) {
   const callback = e && e.parameter ? e.parameter.callback : '';
   try {
     const bookingWindow = getBookingWindow_();
-    const data = getAvailability_(bookingWindow);
+    const data = getCachedAvailability_(bookingWindow);
     return jsonOutput_({ status: 'success', data: data, bookingWindow: bookingWindow }, callback);
   } catch (err) {
     console.error(err && err.stack ? err.stack : err);
@@ -42,6 +45,48 @@ function doPost(e) {
   }
 
   return postMessageOutput_(parameters.nonce, result, 'bsh-booking-result');
+}
+
+function bookingAvailabilityCacheKey_(startDate) {
+  return 'booking-availability-v1-' + startDate;
+}
+
+function getCachedAvailability_(bookingWindow) {
+  let cache = null;
+  const cacheKey = bookingAvailabilityCacheKey_(bookingWindow.startDate);
+  try {
+    cache = CacheService.getScriptCache();
+    const cached = cache.get(cacheKey);
+    if (cached) {
+      const data = JSON.parse(cached);
+      if (Array.isArray(data)) return data;
+      console.warn('Ignoring invalid cached booking availability data');
+    }
+  } catch (error) {
+    console.warn('Could not read cached booking availability: ' + error.message);
+  }
+
+  const data = getAvailability_(bookingWindow);
+  const serialized = JSON.stringify(data);
+  if (cache && serialized.length <= 95000) {
+    try {
+      cache.put(cacheKey, serialized, BOOKING_AVAILABILITY_CACHE_TTL_SECONDS_);
+    } catch (error) {
+      console.warn('Could not cache booking availability: ' + error.message);
+    }
+  } else if (cache) {
+    console.warn('Booking availability is too large for ScriptCache; skipping cache write');
+  }
+  return data;
+}
+
+function invalidateBookingAvailabilityCache_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    cache.remove(bookingAvailabilityCacheKey_(getBookingWindow_().startDate));
+  } catch (error) {
+    console.warn('Could not invalidate booking availability cache: ' + error.message);
+  }
 }
 
 function firestoreApiUrl_(path) {
@@ -164,11 +209,14 @@ function firestoreWriteDocument_(collectionName, documentId, record) {
   }).join('&');
   const url = firestoreDocumentUrl_(collectionName, documentId) +
     (updateMask ? '?' + updateMask : '');
-  return firestoreRequest_('patch', url, { fields: fields });
+  const result = firestoreRequest_('patch', url, { fields: fields });
+  if (collectionName === 'bookings') invalidateBookingAvailabilityCache_();
+  return result;
 }
 
 function firestoreDeleteDocument_(collectionName, documentId) {
   firestoreRequest_('delete', firestoreDocumentUrl_(collectionName, documentId));
+  if (collectionName === 'bookings') invalidateBookingAvailabilityCache_();
 }
 
 function firestoreRows_(collectionName, headers) {
@@ -185,21 +233,26 @@ function firestoreRows_(collectionName, headers) {
 function createFirestoreSheetAdapter_(collectionName, headers, idField) {
   const idColumn = headers.indexOf(idField);
   if (idColumn < 0) throw new Error('Firestore schema ไม่มีคอลัมน์รหัสเอกสาร ' + idField);
+  let cachedRows = null;
+  function getRows() {
+    if (cachedRows === null) cachedRows = firestoreRows_(collectionName, headers);
+    return cachedRows;
+  }
   return {
     getLastColumn: function() {
       return headers.length;
     },
     getLastRow: function() {
-      return firestoreRows_(collectionName, headers).length;
+      return getRows().length;
     },
     getDataRange: function() {
-      return { getValues: function() { return firestoreRows_(collectionName, headers); } };
+      return { getValues: function() { return getRows(); } };
     },
     getRange: function(row, column, rowCount, columnCount) {
       const numberOfRows = rowCount || 1;
       const numberOfColumns = columnCount || 1;
       function getValues() {
-        return firestoreRows_(collectionName, headers).slice(row - 1, row - 1 + numberOfRows)
+        return getRows().slice(row - 1, row - 1 + numberOfRows)
           .map(function(values) { return values.slice(column - 1, column - 1 + numberOfColumns); });
       }
       return {
@@ -210,7 +263,7 @@ function createFirestoreSheetAdapter_(collectionName, headers, idField) {
           });
         },
         setValues: function(values) {
-          const currentRows = firestoreRows_(collectionName, headers);
+          const currentRows = getRows();
           values.forEach(function(updatedValues, index) {
             const rowIndex = row - 1 + index;
             if (rowIndex <= 0 || rowIndex > currentRows.length) {
@@ -232,6 +285,7 @@ function createFirestoreSheetAdapter_(collectionName, headers, idField) {
             firestoreWriteDocument_(collectionName, nextId, record);
             if (previousId && previousId !== nextId) firestoreDeleteDocument_(collectionName, previousId);
             if (isAppend) currentRows.push(updatedRow);
+            else currentRows[rowIndex] = updatedRow;
           });
         }
       };
@@ -733,7 +787,7 @@ function updateAdminBooking_(booking) {
     const checkIn = String(booking.checkIn || '').trim();
     const checkOut = String(booking.checkOut || '').trim();
     const people = String(booking.people || '').trim();
-    const comment = String(booking.comment || '');
+    const guestCount = Number(people);
     const adminRemark = booking.adminRemark === undefined || booking.adminRemark === null
       ? null
       : String(booking.adminRemark);
@@ -741,12 +795,21 @@ function updateAdminBooking_(booking) {
     const isHouseClosed = isHouseClosedStatus_(requestedStatus);
     const status = isHouseClosed ? 'close-ปิดบ้าน' : requestedStatus;
     let name = providedName || (isHouseClosed ? 'ปิดบ้าน' : '');
-    const totalPrice = Number(booking.totalPrice);
+    const roomTotalPrice = Number(
+      booking.roomTotalPrice === undefined ? booking.totalPrice : booking.roomTotalPrice
+    );
+    const extraGuestFee = isHouseClosed ? 0 : calculateExtraGuestFee_(guestCount);
+    const comment = isHouseClosed
+      ? String(booking.comment || '')
+      : appendExtraGuestChargeNote_(booking.comment, guestCount);
 
     if (!bookingId || (!name && !isHouseClosed && status !== 'cancel') || name.length > 200 || phone.length > 50 ||
         people.length > 100 || !isValidIsoDate_(checkIn) ||
         !isValidIsoDate_(checkOut) || checkOut <= checkIn) {
       return { status: 'error', message: 'กรุณาตรวจสอบรหัส ชื่อ เบอร์โทร และช่วงวันที่' };
+    }
+    if (!isHouseClosed && status !== 'cancel' && (!Number.isInteger(guestCount) || guestCount < 1)) {
+      return { status: 'error', message: 'จำนวนผู้เข้าพักไม่ถูกต้อง' };
     }
     if (!isHouseClosed && status !== 'cancel' && !phone) {
       return { status: 'error', message: 'กรุณากรอกเบอร์โทรศัพท์' };
@@ -754,7 +817,7 @@ function updateAdminBooking_(booking) {
     if (['booking', 'confirmed', 'complete', 'cancel'].indexOf(status) < 0 && !isHouseClosed) {
       return { status: 'error', message: 'สถานะไม่ถูกต้อง' };
     }
-    if (!Number.isFinite(totalPrice) || totalPrice < 0 || comment.length > 5000 ||
+    if (!Number.isFinite(roomTotalPrice) || roomTotalPrice < 0 || comment.length > 5000 ||
         (adminRemark !== null && adminRemark.length > 5000)) {
       return { status: 'error', message: 'กรุณาตรวจสอบยอดเงินหรือข้อความเพิ่มเติม' };
     }
@@ -828,7 +891,9 @@ function updateAdminBooking_(booking) {
     updatedRow[sheetInfo.columns.adminRemark] = adminRemark === null
       ? String(updatedRow[sheetInfo.columns.adminRemark] || '')
       : adminRemark;
-    updatedRow[sheetInfo.columns.totalPrice] = isHouseClosed ? 0 : totalPrice;
+    updatedRow[sheetInfo.columns.totalPrice] = isHouseClosed
+      ? 0
+      : roomTotalPrice + extraGuestFee;
     updatedRow[sheetInfo.columns.email] = email;
     sheetInfo.columns.statuses.forEach(function(columnIndex) {
       updatedRow[columnIndex] = status;
@@ -1254,6 +1319,26 @@ function createAdminBooking_(booking, session) {
   return reserveBooking_(booking, session.username, true, true, status, adminRemark);
 }
 
+function calculateExtraGuestFee_(guestCount) {
+  const guests = Number(guestCount);
+  if (!Number.isInteger(guests) || guests <= EXTRA_GUEST_LIMIT_) return 0;
+  return (guests - EXTRA_GUEST_LIMIT_) * EXTRA_GUEST_RATE_;
+}
+
+function appendExtraGuestChargeNote_(notes, guestCount) {
+  const notePrefix = 'ค่าบริการผู้เข้าพักเกิน 14 คน:';
+  const existingNotes = String(notes || '').split(/\r?\n/)
+    .filter(function(line) { return !line.trim().startsWith(notePrefix); })
+    .join('\n').trim();
+  const extraGuestCount = Math.max(0, Number(guestCount) - EXTRA_GUEST_LIMIT_);
+  const extraGuestFee = calculateExtraGuestFee_(guestCount);
+  if (!extraGuestFee) return existingNotes;
+
+  const feeNote = notePrefix + ' ' + extraGuestCount + ' คน x ' +
+    EXTRA_GUEST_RATE_ + ' บาท = ฿' + extraGuestFee.toLocaleString('th-TH');
+  return [existingNotes, feeNote].filter(Boolean).join('\n');
+}
+
 function reserveBooking_(booking, bookBy, skipDuplicateRequest, allowBeyondBookingWindow, requestedStatus, adminRemark) {
   const lock = LockService.getScriptLock();
   let bookingResult;
@@ -1269,8 +1354,25 @@ function reserveBooking_(booking, bookBy, skipDuplicateRequest, allowBeyondBooki
     const checkOut = String(booking.checkOut || '').trim();
     const status = isHouseClosedStatus_(requestedStatus) ? 'close-ปิดบ้าน' : 'booking';
     const isHouseClosed = isHouseClosedStatus_(status);
+    const guestCount = isHouseClosed ? 0 : Number(booking.guests);
+    const extraGuestFee = calculateExtraGuestFee_(guestCount);
+    const roomTotalPrice = Number(
+      booking.roomTotalPrice === undefined ? booking.totalPrice : booking.roomTotalPrice
+    );
+    const comment = isHouseClosed
+      ? String(booking.notes || booking.comment || '')
+      : appendExtraGuestChargeNote_(booking.notes || booking.comment, guestCount);
     if (!isValidIsoDate_(checkIn) || !isValidIsoDate_(checkOut) || checkOut <= checkIn) {
       return { status: 'error', message: 'กรุณาตรวจสอบวันที่เข้าพัก' };
+    }
+    if (!isHouseClosed && (!Number.isInteger(guestCount) || guestCount < 1)) {
+      return { status: 'error', message: 'จำนวนผู้เข้าพักไม่ถูกต้อง' };
+    }
+    if (!isHouseClosed && (!Number.isFinite(roomTotalPrice) || roomTotalPrice < 0)) {
+      return { status: 'error', message: 'ยอดชำระไม่ถูกต้อง' };
+    }
+    if (comment.length > 5000) {
+      return { status: 'error', message: 'คำขอเพิ่มเติมต้องมีความยาวไม่เกิน 5000 ตัวอักษร' };
     }
     const bookingWindow = getBookingWindow_();
     if (checkIn < bookingWindow.startDate ||
@@ -1339,13 +1441,13 @@ function reserveBooking_(booking, bookBy, skipDuplicateRequest, allowBeyondBooki
       checkIn: checkIn,
       checkOut: checkOut,
       nights: Math.round((Date.parse(checkOut + 'T00:00:00Z') - Date.parse(checkIn + 'T00:00:00Z')) / 86400000),
-      guests: String(booking.guests || ''),
+      guests: isHouseClosed ? '' : String(guestCount),
       email: email,
       bookBy: String(bookBy || 'website'),
       status: status,
-      comment: String(booking.notes || booking.comment || ''),
+      comment: comment,
       adminRemark: String(adminRemark || ''),
-      totalPrice: isHouseClosed ? 0 : Number(booking.totalPrice) || 0,
+      totalPrice: isHouseClosed ? 0 : roomTotalPrice + extraGuestFee,
       createdAt: new Date()
     };
 
@@ -1411,35 +1513,7 @@ function sendNewBookingNotificationToAdmins_(booking) {
 }
 
 function sendBookingNotificationToAdmins_(booking, eventType) {
-  const userInfo = getAdminUserSheet_();
-  const emailColumn = userInfo.columns.email;
-  if (emailColumn < 0) throw new Error('ไม่พบคอลัมน์ email ในชีต user');
-
-  const rows = userInfo.sheet.getDataRange().getValues();
-  const seenEmails = {};
-  const recipients = [];
-  const adminsWithoutValidEmail = [];
-  for (let rowIndex = 1; rowIndex < rows.length; rowIndex++) {
-    const row = rows[rowIndex];
-    const username = String(row[userInfo.columns.username] || '').trim();
-    if (!username || !isAdminUserActive_({ active: row[userInfo.columns.active] })) {
-      continue;
-    }
-
-    const email = String(row[emailColumn] || '').trim();
-    if (!isValidEmail_(email)) {
-      adminsWithoutValidEmail.push(username);
-      continue;
-    }
-    const normalizedEmail = email.toLowerCase();
-    if (seenEmails[normalizedEmail]) continue;
-    seenEmails[normalizedEmail] = true;
-    recipients.push(email);
-  }
-  if (adminsWithoutValidEmail.length) {
-    throw new Error('มีบัญชีผู้ดูแลที่เปิดใช้งานแต่ไม่มี email ที่ถูกต้องในชีต user');
-  }
-  if (!recipients.length) throw new Error('ไม่พบ email ที่ถูกต้องของผู้ดูแลที่เปิดใช้งานในชีต user');
+  const recipients = getActiveAdminEmailRecipients_();
 
   const escapeHtml = function(value) {
     return String(value == null || value === '' ? 'ไม่มี' : value)
@@ -1483,6 +1557,39 @@ function sendBookingNotificationToAdmins_(booking, eventType) {
   };
   if (recipients.length > 1) message.bcc = recipients.slice(1).join(',');
   MailApp.sendEmail(message);
+}
+
+function getActiveAdminEmailRecipients_() {
+  const userInfo = getAdminUserSheet_();
+  const emailColumn = userInfo.columns.email;
+  if (emailColumn < 0) throw new Error('ไม่พบคอลัมน์ email ในชีต user');
+
+  const rows = userInfo.sheet.getDataRange().getValues();
+  const seenEmails = {};
+  const recipients = [];
+  const adminsWithoutValidEmail = [];
+  for (let rowIndex = 1; rowIndex < rows.length; rowIndex++) {
+    const row = rows[rowIndex];
+    const username = String(row[userInfo.columns.username] || '').trim();
+    if (!username || !isAdminUserActive_({ active: row[userInfo.columns.active] })) {
+      continue;
+    }
+
+    const email = String(row[emailColumn] || '').trim();
+    if (!isValidEmail_(email)) {
+      adminsWithoutValidEmail.push(username);
+      continue;
+    }
+    const normalizedEmail = email.toLowerCase();
+    if (seenEmails[normalizedEmail]) continue;
+    seenEmails[normalizedEmail] = true;
+    recipients.push(email);
+  }
+  if (adminsWithoutValidEmail.length) {
+    throw new Error('มีบัญชีผู้ดูแลที่เปิดใช้งานแต่ไม่มี email ที่ถูกต้องในชีต user');
+  }
+  if (!recipients.length) throw new Error('ไม่พบ email ที่ถูกต้องของผู้ดูแลที่เปิดใช้งานในชีต user');
+  return recipients;
 }
 
 function getNextBookingId_(rows, idColumn, createdAtColumn, year) {
@@ -1752,6 +1859,75 @@ function exportBookingsToNewSpreadsheet() {
   };
   console.log(JSON.stringify(result));
   return result;
+}
+
+function installDailyBookingsBackupTrigger() {
+  const handler = 'backupBookingsAndEmailAdmins';
+  ScriptApp.getProjectTriggers().forEach(function(trigger) {
+    if (trigger.getHandlerFunction() === handler) {
+      ScriptApp.deleteTrigger(trigger);
+    }
+  });
+
+  ScriptApp.newTrigger(handler)
+    .timeBased()
+    .everyDays(1)
+    .atHour(0)
+    .nearMinute(0)
+    .inTimezone(Session.getScriptTimeZone())
+    .create();
+
+  const result = 'ติดตั้งงานสำรองข้อมูลรายวันใกล้เที่ยงคืน (' +
+    Session.getScriptTimeZone() + ') แล้ว';
+  console.log(result);
+  return result;
+}
+
+function backupBookingsAndEmailAdmins() {
+  const recipients = getActiveAdminEmailRecipients_();
+  const exportResult = exportBookingsToNewSpreadsheet();
+  const attachmentName = 'Bookings Backup ' +
+    Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmm') + '.xlsx';
+  const attachment = exportSpreadsheetAsXlsx_(exportResult.spreadsheetId, attachmentName);
+
+  const message = {
+    to: recipients[0],
+    subject: 'สำรองข้อมูลการจองบ้านชายหาด — ' +
+      Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
+    body: 'ไฟล์สำรองข้อมูลการจองแนบมากับอีเมลนี้\n' +
+      'จำนวนรายการ: ' + exportResult.exportedCount + '\n' +
+      'Google Spreadsheet: ' + exportResult.url,
+    attachments: [attachment],
+    name: 'บ้านชายหาด'
+  };
+  if (recipients.length > 1) message.bcc = recipients.slice(1).join(',');
+  MailApp.sendEmail(message);
+
+  const result = {
+    status: 'success',
+    exportedCount: exportResult.exportedCount,
+    spreadsheetUrl: exportResult.url,
+    recipientCount: recipients.length,
+    attachmentName: attachmentName
+  };
+  console.log(JSON.stringify(result));
+  return result;
+}
+
+function exportSpreadsheetAsXlsx_(spreadsheetId, fileName) {
+  const mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const url = 'https://www.googleapis.com/drive/v3/files/' +
+    encodeURIComponent(spreadsheetId) + '/export?mimeType=' + encodeURIComponent(mimeType);
+  const response = UrlFetchApp.fetch(url, {
+    method: 'get',
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    muteHttpExceptions: true
+  });
+  const statusCode = response.getResponseCode();
+  if (statusCode < 200 || statusCode >= 300) {
+    throw new Error('Drive export API ' + statusCode + ': ' + response.getContentText());
+  }
+  return response.getBlob().setName(fileName);
 }
 
 function ensureBookingMetadataColumns_(sheetInfo) {
